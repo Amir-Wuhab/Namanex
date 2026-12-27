@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NamaNex Website
 
-## Getting Started
+NamaNex's English-language website and pilot portal, built with Next.js, React, TypeScript and Supabase.
 
-First, run the development server:
+## What works in Release 1
+
+- Public pages: home, programme, curriculum, about, graduates, partners, FAQ, contact, apply and legal pages.
+- Accounts: sign-up with email confirmation, sign-in, password reset, and three roles (member, trainer, admin).
+- Applications: save a draft, submit once, follow the status.
+- Fees: accepted participants see the bank details and upload private receipts. Admins confirm them or grant waivers.
+- Admin area at `/admin`: applications, cohorts, payment details, website content, enquiries and roles.
+
+Lectures, assignments and the Problem Bank come in Release 2. Certificates and reports come in Release 3.
+
+## Try it on this computer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev:local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. This uses a small test backend, so no Supabase account is needed. **All data is erased when you stop it.** Confirmation links are printed in the terminal instead of being emailed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Test accounts, all with the password `namanex-local`: `admin@namanex.test`, `trainer@namanex.test`, `student@namanex.test`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Connect the real database
 
-## Learn More
+1. Create a project at supabase.com.
+2. In its SQL Editor, run `supabase/migrations/0001_release_1.sql` once.
+3. Under Authentication, URL Configuration, set the Site URL to your web address. Add `<your address>/auth/confirm**` to the redirect URLs. For testing, also add `http://localhost:3000/auth/confirm**`.
+4. Keep "Confirm email" switched on. Set up custom SMTP before launch, because Supabase's built-in email is only for testing.
+5. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key. Never put a secret or service-role key there.
+6. Run `npm run dev`, create your own account on the website, then make it the first admin in the SQL Editor:
 
-To learn more about Next.js, take a look at the following resources:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'you@example.com';
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+7. Sign in, open `/admin/cohorts`, and add the bank details. Participants cannot pay until you do.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+On your hosting service, add the same variables and rebuild whenever a `NEXT_PUBLIC_` value changes.
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm test         # who can see and change what in the database
+npm run lint
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where things are
+
+- `src/app` holds the pages. `src/app/admin/actions.ts` and `src/app/dashboard/actions.ts` save changes.
+- `src/content/curriculum.ts` holds the 48 lecture titles, taken from the NamaNex lecture notes.
+- `src/lib/public-data.ts` reads public content. Admin edits refresh it immediately.
+- `src/proxy.ts` keeps people signed in.
+- `supabase/migrations` defines the database and its access rules. Add a new numbered file for each change once the first one has been run.
+- `local` is the test backend. Never deploy it.
